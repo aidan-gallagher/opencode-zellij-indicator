@@ -51,11 +51,11 @@ export async function renameTab(id: number, name: string): Promise<boolean> {
   return result.exitCode === 0
 }
 
-// Opens a new pane to the right in the current tab running `command`.
-export async function openPane(cwd: string | undefined, command: string[]): Promise<boolean> {
-  const args = ["action", "new-pane", "--direction", "right", ...(cwd ? ["--cwd", cwd] : []), "--", ...command]
+// Opens a new tab running `command` and moves the client to it.
+export async function openTab(cwd: string | undefined, command: string[]): Promise<boolean> {
+  const args = ["action", "new-tab", ...(cwd ? ["--cwd", cwd] : []), "--", ...command]
   const result = await runCommand("zellij", args)
-  if (result.exitCode !== 0) log(`new-pane failed with exit code ${result.exitCode}`)
+  if (result.exitCode !== 0) log(`new-tab failed with exit code ${result.exitCode}`)
   return result.exitCode === 0
 }
 

@@ -3,7 +3,7 @@ import { MAX_TAB_LENGTH, POLL_MS, STOPWATCH_ENABLED, log } from "./config"
 import { formatStopwatch, formatTabName, iconFor, sessionOptions, stripIcons, type Label } from "./format"
 import { openRegistry, type TabState } from "./registry"
 import { derivePhase, shouldCheckFocus, transitionSession, type SessionState } from "./state"
-import { focusPane, isFocused, listClientPanes, listPanes, openPane, renameTab, type ZellijPane } from "./zellij"
+import { focusPane, isFocused, listClientPanes, listPanes, openTab, renameTab, type ZellijPane } from "./zellij"
 
 type Selection = {
   rootID: string
@@ -29,7 +29,7 @@ export default Plugin.define({
 
     log(`init: pane=${paneId} session=${process.env.ZELLIJ_SESSION_NAME}`)
 
-    const forkToPane = async () => {
+    const forkToTab = async () => {
       const route = context.ui.router.current()
       if (route.type !== "session") {
         context.ui.toast.show({ message: "Open a session to fork it", variant: "warning" })
@@ -43,8 +43,8 @@ export default Plugin.define({
         // Connect the new client to the same server as this one.
         const serverIndex = process.argv.indexOf("--server")
         const server = serverIndex >= 0 && process.argv[serverIndex + 1] ? ["--server", process.argv[serverIndex + 1]] : []
-        if (!(await openPane(directory, [process.execPath, ...server, "--session", fork.id]))) {
-          context.ui.toast.show({ message: "Forked, but could not open a Zellij pane", variant: "error" })
+        if (!(await openTab(directory, [process.execPath, ...server, "--session", fork.id]))) {
+          context.ui.toast.show({ message: "Forked, but could not open a Zellij tab", variant: "error" })
         }
       } catch (error) {
         context.ui.toast.show({ message: `Fork failed: ${error instanceof Error ? error.message : String(error)}`, variant: "error" })
@@ -56,12 +56,12 @@ export default Plugin.define({
       commands: [
         {
           id: "zellij.fork",
-          title: "Fork session into a new Zellij pane",
+          title: "Fork session into a new Zellij tab",
           group: "Session",
           palette: true,
           slash: { name: "zfork" },
           enabled: () => context.ui.router.current().type === "session",
-          run: forkToPane,
+          run: forkToTab,
         },
         {
           id: "zellij.sessions",

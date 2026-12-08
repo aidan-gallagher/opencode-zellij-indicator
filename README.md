@@ -39,7 +39,7 @@ Run these as slash commands, or find them in the command palette (`Ctrl+P`).
 
 ### `/zfork`
 
-Forks the current session and opens the fork in a new pane to the right, in the same tab. The original pane stays on the original session.
+Forks the current session and opens the fork in a new Zellij tab, which takes focus. The original tab stays on the original session.
 
 ### `/zsessions`
 

@@ -329,24 +329,26 @@ async function scenarios() {
   await renameSession(echo, "-v flag regression")
   await expectTab("a title starting with a dash still renames the tab", solo.tabId, `-v flag regression ${SEEN}`)
 
-  // /zfork forks the session into a new pane in the same tab.
+  // /zfork forks the session into a new tab.
   const fox = await createSession("Foxtrot")
   await api("POST", `/api/session/${fox}/synthetic`, { text: "hello from e2e" })
   const forkTab = await addTab("fork", [opencodeCommand(fox)])
   const [forkSource] = forkTab.paneIds
   await expectTab("the session to fork names its tab", forkTab.tabId, `Foxtrot ${SEEN}`, { within: 30_000, hold: 500 })
+  const before = new Set((await panes()).map((pane) => pane.id))
   await focus(forkSource)
   await zellij("action", "write-chars", "--pane-id", `terminal_${forkSource}`, "/zfork")
   await sleep(500)
   await zellij("action", "write", "--pane-id", `terminal_${forkSource}`, "13")
   let added: Pane | undefined
   for (let i = 0; i < 50 && !added; i++) {
-    added = (await panes()).find((pane) => pane.tab_id === forkTab.tabId && pane.id !== forkSource && !pane.exited)
+    added = (await panes()).find((pane) => !before.has(pane.id) && !pane.exited)
     if (!added) await sleep(200)
   }
-  if (!added) fail("/zfork opens a new pane in the same tab", "no new pane")
+  if (!added) fail("/zfork opens a new tab", "no new pane")
+  else if (added.tab_id === forkTab.tabId) fail("/zfork opens a new tab", "the new pane is in the same tab")
   else {
-    pass("/zfork opens a new pane in the same tab")
+    pass("/zfork opens a new tab")
     const forks = ((await api("GET", "/api/session?limit=100")) as any[] | undefined) ?? []
     const forkSession = forks.find((entry) => entry.parentID === fox || entry.fork?.sessionID === fox)
     if (!forkSession) fail("/zfork creates a fork of the session", JSON.stringify(forks.map((entry) => entry.title)))
@@ -355,9 +357,10 @@ async function scenarios() {
       await sleep(3_000)
       const pid = opencodePid(added.id)
       const cmdline = pid ? readFileSync(`/proc/${pid}/cmdline`, "utf8").split("\0") : []
-      if (cmdline.includes(forkSession.id)) pass("the new pane runs OpenCode on the fork")
-      else fail("the new pane runs OpenCode on the fork", JSON.stringify(cmdline))
-      await expectTab("the tab shows both sessions", forkTab.tabId, `Foxtrot ${SEEN} │ ${forkSession.title} ${SEEN}`, { within: 15_000, hold: 1_000 })
+      if (cmdline.includes(forkSession.id)) pass("the new tab runs OpenCode on the fork")
+      else fail("the new tab runs OpenCode on the fork", JSON.stringify(cmdline))
+      await expectTab("the new tab shows the fork", added.tab_id, `${forkSession.title} ${SEEN}`, { within: 15_000, hold: 1_000 })
+      await expectTab("the original tab keeps its session", forkTab.tabId, `Foxtrot ${SEEN}`)
     }
   }
 }

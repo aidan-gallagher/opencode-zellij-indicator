@@ -10,7 +10,7 @@ const paneTabs = new Map<number, number>()
 let clientPanes: number[] = []
 let renameFailures = 0
 let paneFocused: boolean | undefined = false
-const openPane = mock(async (_cwd: string | undefined, _command: string[]) => true)
+const openTab = mock(async (_cwd: string | undefined, _command: string[]) => true)
 const focusPane = mock(async (_paneId: number) => true)
 const renameTab = mock(async (id: number, name: string) => {
   if (renameFailures > 0) {
@@ -26,7 +26,7 @@ mock.module("../src/zellij", () => ({
   listClientPanes: async () => clientPanes,
   listPanes: async () => [...paneTabs].map(([id, tabId]) => ({ id, tabId, tabName: tabs.get(tabId) ?? "" })),
   renameTab,
-  openPane,
+  openTab,
   focusPane,
 }))
 
@@ -59,7 +59,7 @@ beforeEach(() => {
   renameFailures = 0
   paneFocused = false
   renameTab.mockClear()
-  openPane.mockClear()
+  openTab.mockClear()
   focusPane.mockClear()
 })
 
@@ -480,7 +480,7 @@ test("a failing state write doesn't lose the original name", async () => {
   }
 })
 
-test("/zfork forks the session into a new pane in the same tab", async () => {
+test("/zfork forks the session into a new tab", async () => {
   tabs.set(1, "Tab #1")
   const c = client("ses_a", "Alpha")
   await start(10, 1, c)
@@ -488,7 +488,7 @@ test("/zfork forks the session into a new pane in the same tab", async () => {
   expect(command).toBeDefined()
   await command.run()
   expect(c.forks).toEqual([{ sessionID: "ses_a" }])
-  expect(openPane).toHaveBeenCalledWith("/tmp/fork", [process.execPath, "--session", "ses_a-fork"])
+  expect(openTab).toHaveBeenCalledWith("/tmp/fork", [process.execPath, "--session", "ses_a-fork"])
   expect(c.toasts).toEqual([])
 })
 
